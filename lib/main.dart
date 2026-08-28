@@ -1,19 +1,29 @@
 import 'package:flutter/material.dart';
+import 'presentation/screens/login_screen.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const FintechApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class FintechApp extends StatelessWidget {
+  const FintechApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
+      title: 'FinSecure Banking',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
+        useMaterial3: true,
+        fontFamily: 'Roboto',
+        scaffoldBackgroundColor: const Color(0xFFF4F6F9),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1E3C72),
+          primary: const Color(0xFF1E3C72),
+          secondary: const Color(0xFF2A5298),
+        ),
       ),
-      // home: ,
+      home: const LoginScreen(),
     );
   }
 }
