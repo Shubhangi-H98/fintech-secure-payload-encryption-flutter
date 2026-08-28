@@ -2,11 +2,16 @@ import 'dart:convert';
 import 'dart:developer' as dev;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/services/encryption_service.dart';
+import '../../data/repository/payment_repository.dart';
 import 'payment_event.dart';
 import 'payment_state.dart';
 
 class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
-  PaymentBloc() : super(PaymentInitialState()) {
+  final PaymentRepository _repository;
+
+  PaymentBloc({PaymentRepository? repository})
+      : _repository = repository ?? PaymentRepositoryImpl(),
+        super(PaymentInitialState()) {
     on<ProcessPaymentEvent>(_onProcessPayment);
     on<ResetPaymentEvent>((event, emit) => emit(PaymentInitialState()));
   }
@@ -18,6 +23,7 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
     emit(PaymentLoadingState());
 
     try {
+      // 1. Serialization
       final rawMap = {
         'cardNumber': event.cardNumber,
         'expiry': event.expiryDate,
@@ -27,24 +33,24 @@ class PaymentBloc extends Bloc<PaymentEvent, PaymentState> {
       final rawJson = jsonEncode(rawMap);
       dev.log('Plaintext Payload: $rawJson', name: 'Security');
 
+      // 2. Encryption
       final encryptedCiphertext = EncryptionService.encryptPayload(rawJson);
       dev.log('Ciphertext: $encryptedCiphertext', name: 'Security');
 
-      await Future.delayed(const Duration(milliseconds: 1200));
-
-      final mockResponse = jsonEncode({
-        'status': 'SUCCESS',
-        'txId': 'TXN_${DateTime.now().millisecondsSinceEpoch}',
-      });
-      dev.log('Server Response: $mockResponse', name: 'Security');
+      // 3. Network Dispatch & Typed Response
+      final response = await _repository.submitEncryptedTransaction(encryptedCiphertext);
+      dev.log(
+        'Server Response [${response.statusCode}]: status=${response.status}, txId=${response.transactionId}',
+        name: 'Security',
+      );
 
       emit(PaymentSuccessState(
         rawJsonPayload: rawJson,
         encryptedPayload: encryptedCiphertext,
-        serverResponse: mockResponse,
+        serverResponse: jsonEncode(response.toJson()),
       ));
     } catch (e) {
-      dev.log('Error: ${e.toString()}', name: 'Security');
+      dev.log('Transaction Error: ${e.toString()}', name: 'Security');
       emit(PaymentFailureState('Transaction processing failed: ${e.toString()}'));
     }
   }
