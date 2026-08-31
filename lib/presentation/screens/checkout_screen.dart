@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../logic/bloc/payment_bloc.dart';
 import '../../logic/bloc/payment_event.dart';
@@ -56,6 +57,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       body: BlocConsumer<PaymentBloc, PaymentState>(
         listener: (context, state) {
           if (state is PaymentSuccessState) {
+            _cardNumberController.clear();
+            _expiryController.clear();
+            _cvvController.clear();
+            _amountController.clear();
+
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('Payment payload encrypted and processed!'),
@@ -124,6 +130,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         TextFormField(
                           controller: _cardNumberController,
                           keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(16),
+                          ],
                           decoration: InputDecoration(
                             labelText: 'Card Number',
                             hintText: '4532 •••• •••• 8890',
@@ -140,6 +150,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             Expanded(
                               child: TextFormField(
                                 controller: _expiryController,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                  LengthLimitingTextInputFormatter(4),
+                                  CardMonthInputFormatter(),
+                                ],
                                 decoration: InputDecoration(
                                   labelText: 'Valid Thru',
                                   hintText: 'MM/YY',
@@ -147,7 +163,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   fillColor: const Color(0xFFF9FAFB),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                                 ),
-                                validator: (val) => (val == null || val.isEmpty) ? 'Required' : null,
+                                validator: (val) => (val == null || val.length < 5) ? 'MM/YY required' : null,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -157,6 +173,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 obscureText: true,
                                 keyboardType: TextInputType.number,
                                 maxLength: 3,
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.digitsOnly,
+                                ],
                                 decoration: InputDecoration(
                                   labelText: 'CVV',
                                   counterText: '',
@@ -280,5 +299,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         },
       ),
     );
+  }
+}
+
+/// Custom formatter to automatically add '/' after month in MM/YY format
+class CardMonthInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    var newText = newValue.text;
+
+    if (oldValue.text.length >= newText.length) {
+      return newValue;
+    }
+
+    var buffer = StringBuffer();
+    for (int i = 0; i < newText.length; i++) {
+      buffer.write(newText[i]);
+      var nonZeroIndex = i + 1;
+      if (nonZeroIndex == 2) {
+        buffer.write('/');
+      }
+    }
+
+    var string = buffer.toString();
+    return newValue.copyWith(
+        text: string,
+        selection: TextSelection.collapsed(offset: string.length));
   }
 }

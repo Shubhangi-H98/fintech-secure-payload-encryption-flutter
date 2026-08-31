@@ -1,8 +1,15 @@
-abstract class PaymentState {}
+abstract class PaymentState {
+  final double currentBalance;
+  PaymentState({this.currentBalance = 248950.00});
+}
 
-class PaymentInitialState extends PaymentState {}
+class PaymentInitialState extends PaymentState {
+  PaymentInitialState({super.currentBalance});
+}
 
-class PaymentLoadingState extends PaymentState {}
+class PaymentLoadingState extends PaymentState {
+  PaymentLoadingState({super.currentBalance});
+}
 
 class PaymentSuccessState extends PaymentState {
   final String rawJsonPayload;
@@ -13,11 +20,12 @@ class PaymentSuccessState extends PaymentState {
     required this.rawJsonPayload,
     required this.encryptedPayload,
     required this.serverResponse,
+    required super.currentBalance,
   });
 }
 
 class PaymentFailureState extends PaymentState {
   final String errorMessage;
 
-  PaymentFailureState(this.errorMessage);
+  PaymentFailureState(this.errorMessage, {super.currentBalance});
 }
